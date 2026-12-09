@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "exposenow"
+version = "0.1.0"
+description = "Expose a local port to the internet from Python with exposenow.net: HTTPS tunnels, TCP tunnels and the fleet API."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "exposenow" }]
+keywords = ["tunnel", "ssh", "ngrok", "localhost", "webhook", "reverse-proxy", "exposenow"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.8",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Internet",
+  "Topic :: Software Development :: Libraries",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+flask = ["flask"]
+fastapi = ["fastapi", "uvicorn"]
+test = ["pytest"]
+
+[project.scripts]
+exposenow = "exposenow._cli:main"
+
+[project.urls]
+Homepage = "https://exposenow.net"
+Documentation = "https://exposenow.net/docs/python"
+"API reference" = "https://exposenow.net/docs/api"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/exposenow"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
