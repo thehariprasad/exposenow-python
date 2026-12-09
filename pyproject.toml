@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "exposenow"
-version = "0.1.0"
+version = "0.1.1"
 description = "Expose a local port to the internet from Python with exposenow.net: HTTPS tunnels, TCP tunnels and the fleet API."
 readme = "README.md"
 requires-python = ">=3.8"

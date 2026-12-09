@@ -103,7 +103,7 @@ class Client:
         req = urllib.request.Request(self.base_url + path, data=data, method=method)
         req.add_header("Authorization", "Bearer " + self.api_key)
         req.add_header("Accept", "application/json")
-        req.add_header("User-Agent", "exposenow-python/0.1")
+        req.add_header("User-Agent", "exposenow-python/0.1.1")
         if data is not None:
             req.add_header("Content-Type", "application/json")
         try:

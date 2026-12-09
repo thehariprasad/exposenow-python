@@ -138,3 +138,35 @@ def test_cli(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(_cli.Tunnel, "__init__", init)
     assert _cli.main(["3000"]) == 0
     assert "https://abc123.exposenow.net" in capsys.readouterr().out
+
+
+def test_makes_its_own_key_when_none(tmp_path, home):
+    ssh = fake_ssh(tmp_path, HTTP)
+    with exposenow.tunnel(3000, ssh=ssh) as t:
+        assert t.generated_key
+    key = home / ".config" / "exposenow" / "id_ed25519"
+    assert key.is_file() and (home / ".config" / "exposenow" / "id_ed25519.pub").is_file()
+    assert "-i %s" % key in open(ssh + ".args").read()
+    # second run reuses it
+    mtime = key.stat().st_mtime
+    with exposenow.tunnel(3000, ssh=ssh):
+        pass
+    assert key.stat().st_mtime == mtime
+
+
+def test_uses_existing_default_key(tmp_path, home):
+    (home / ".ssh").mkdir()
+    (home / ".ssh" / "id_ed25519").write_text("x")
+    ssh = fake_ssh(tmp_path, HTTP)
+    with exposenow.tunnel(3000, ssh=ssh) as t:
+        assert not t.generated_key
+    assert "-i " not in open(ssh + ".args").read()
+    assert not (home / ".config").exists()
+
+
+def test_auto_key_off(tmp_path, home):
+    ssh = fake_ssh(tmp_path, HTTP)
+    with exposenow.tunnel(3000, ssh=ssh, auto_key=False):
+        pass
+    assert "-i " not in open(ssh + ".args").read()
+    assert not (home / ".config").exists()

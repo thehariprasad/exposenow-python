@@ -11,7 +11,7 @@ Docs: https://exposenow.net/docs/python
 from ._client import Account, APIError, Client, Device, Enrollment
 from ._tunnel import DEFAULT_HOST, Tunnel, TunnelError, atcp, atunnel, connect, tcp, tunnel
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "tunnel", "connect", "tcp", "atunnel", "atcp", "Tunnel", "TunnelError", "DEFAULT_HOST",

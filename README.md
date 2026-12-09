@@ -56,6 +56,7 @@ with exposenow.tcp(5432, key_path="~/.ssh/id_ed25519") as t:
 | `reconnect` | Reopen the tunnel if it drops. Default `True`. |
 | `timeout` | Seconds to wait for the address. Default 30. |
 | `ssh` | Path of the ssh client. Default `ssh`. |
+| `auto_key` | If you have no SSH key (notebooks such as Colab, containers), create one at `~/.config/exposenow/id_ed25519`. Default `True`. |
 
 `t.messages` holds anything else the server printed (plan notes, for example).
 `exposenow.TunnelError` is raised if the tunnel cannot be opened.

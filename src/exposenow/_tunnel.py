@@ -18,6 +18,36 @@ _TCP_RE = re.compile(r"Forwarding TCP connections from (\S+):(\d+)")
 _NAME_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 
 
+_DEFAULT_KEYS = ("id_ed25519", "id_ecdsa", "id_rsa", "id_dsa", "id_ecdsa_sk", "id_ed25519_sk")
+
+
+def _has_default_key() -> bool:
+    d = os.path.join(os.path.expanduser("~"), ".ssh")
+    return any(os.path.isfile(os.path.join(d, n)) for n in _DEFAULT_KEYS)
+
+
+def _own_key(ssh: str) -> str:
+    """The package's own key, made on first use, for machines that have none (notebooks, containers)."""
+    d = os.path.join(os.path.expanduser("~"), ".config", "exposenow")
+    path = os.path.join(d, "id_ed25519")
+    if os.path.isfile(path):
+        return path
+    keygen = os.path.join(os.path.dirname(shutil.which(ssh) or ssh), "ssh-keygen")
+    if not (os.path.isfile(keygen) or os.path.isfile(keygen + ".exe")):
+        keygen = "ssh-keygen"
+    try:
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        subprocess.run(
+            [keygen, "-q", "-t", "ed25519", "-N", "", "-C", "exposenow", "-f", path],
+            check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, universal_newlines=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise TunnelError(
+            "no ssh key was found and one could not be created (%s). Create one with: ssh-keygen -t ed25519" % exc
+        ) from None
+    return path
+
+
 class TunnelError(RuntimeError):
     """The tunnel could not be opened."""
 
@@ -43,6 +73,7 @@ class Tunnel:
         host: str = DEFAULT_HOST,
         key_path: Optional[str] = None,
         ssh: str = "ssh",
+        auto_key: bool = True,
         ssh_port: Optional[int] = None,
         reconnect: bool = True,
         timeout: float = 30.0,
@@ -67,6 +98,8 @@ class Tunnel:
         self.server = host
         self.key_path = key_path
         self.ssh = ssh
+        self.auto_key = auto_key
+        self.generated_key = False
         self.ssh_port = ssh_port
         self.reconnect = reconnect
         self.timeout = timeout
@@ -114,6 +147,9 @@ class Tunnel:
                 "the ssh client was not found. Install OpenSSH (Windows: Settings > Optional features > OpenSSH Client; "
                 "Debian/Ubuntu: apt install openssh-client)."
             )
+        if not self.key_path and self.auto_key and not _has_default_key():
+            self.key_path = _own_key(self.ssh)
+            self.generated_key = True
         self._thread = threading.Thread(target=self._run, name="exposenow-tunnel", daemon=True)
         self._thread.start()
         atexit.register(self.close)
@@ -234,7 +270,8 @@ class Tunnel:
             if self._closing.is_set():
                 return
             if first and not self.address:
-                self._fail("ssh exited (code %s) before the tunnel opened%s" % (proc.returncode, self._tail()))
+                hint = " (the server needs an SSH key: pass key_path=, or leave auto_key=True)" if "Permission denied" in self._tail() else ""
+                self._fail("ssh exited (code %s) before the tunnel opened%s%s" % (proc.returncode, self._tail(), hint))
                 return
             first = False
             if not self.reconnect:
