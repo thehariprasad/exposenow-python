@@ -17,7 +17,7 @@ pip install exposenow
 import exposenow
 
 with exposenow.tunnel(3000) as t:
-    print(t.url)            # https://k3x9q2.exposenow.net
+    print(t.url)            # https://k3x9q2.tunneling.now
     run_my_app(port=3000)   # the tunnel closes when the block ends
 ```
 
